@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Compras • Supremo Burger</title>
+  <meta name="theme-color" content="#09090b" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: rgba(24, 24, 27, 0.85);
+      border: 1px solid rgba(124, 58, 237, 0.25);
+      backdrop-filter: blur(10px);
+    }
+    .accent-gradient {
+      background: linear-gradient(135deg, #7c3aed, #00f2fe);
+    }
+    .btn-purple {
+      background-color: #7c3aed;
+      transition: all 0.2s;
+    }
+    .btn-purple:hover {
+      background-color: #6d28d9;
+    }
+    .badge-urgente { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .badge-normal  { background: rgba(0, 242, 254, 0.12); color: #00f2fe; border: 1px solid rgba(0, 242, 254, 0.35); }
+    .badge-baixa   { background: rgba(161, 161, 170, 0.15); color: #d4d4d8; border: 1px solid rgba(161, 161, 170, 0.3); }
+    .item-comprado { opacity: 0.5; }
+    .item-comprado .item-nome { text-decoration: line-through; color: #a1a1aa; }
+  </style>
+</head>
+<body class="min-h-screen pb-20">
+
+  <!-- Topo -->
+  <header class="sticky top-0 z-30 glass-card border-x-0 border-t-0">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl accent-gradient flex items-center justify-center text-zinc-950 font-black text-xl shadow-lg">
+          <i class="fa-solid fa-burger"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-none">Supremo Burger</h1>
+          <p class="text-xs text-cyan-400 mt-0.5"><i class="fa-solid fa-cart-shopping mr-1"></i>Sistema de Compras &amp; Lembretes</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="enviarWhatsApp()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center gap-2 shadow-md transition">
+          <i class="fa-brands fa-whatsapp text-lg"></i>
+          <span>Enviar Lista</span>
+        </button>
+        <button onclick="limparComprados()" title="Limpar itens já comprados" class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm border border-zinc-700 transition">
+          <i class="fa-solid fa-broom"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 mt-5 space-y-5">
+
+    <!-- Resumo (KPIs) -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="glass-card rounded-xl p-3.5">
+        <p class="text-[11px] text-zinc-400 uppercase font-semibold">Total de Itens</p>
+        <p id="kpiTotal" class="text-2xl font-bold mt-1 text-white">0</p>
+      </div>
+      <div class="glass-card rounded-xl p-3.5">
+        <p class="text-[11px] text-zinc-400 uppercase font-semibold">Pendentes</p>
+        <p id="kpiPendentes" class="text-2xl font-bold mt-1 text-cyan-400">0</p>
+      </div>
+      <div class="glass-card rounded-xl p-3.5 border-red-500/30">
+        <p class="text-[11px] text-red-400 uppercase font-semibold">Urgentes</p>
+        <p id="kpiUrgentes" class="text-2xl font-bold mt-1 text-red-400">0</p>
+      </div>
+      <div class="glass-card rounded-xl p-3.5">
+        <p class="text-[11px] text-emerald-400 uppercase font-semibold">Comprados</p>
+        <p id="kpiComprados" class="text-2xl font-bold mt-1 text-emerald-400">0</p>
+      </div>
+    </section>
+
+    <!-- Formulário de Novo Item -->
+    <section class="glass-card rounded-2xl p-4 sm:p-5">
+      <h2 class="text-sm font-semibold text-purple-300 uppercase tracking-wider mb-3 flex items-center gap-2">
+        <i class="fa-solid fa-plus-circle"></i> Adicionar Mercadoria para Lembrar
+      </h2>
+      <form id="formItem" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <div class="sm:col-span-4">
+          <label class="text-xs text-zinc-400">Produto *</label>
+          <input id="nome" type="text" required placeholder="Ex: Pão Brioche, Queijo Cheddar..."
+            class="w-full mt-1 px-3 py-2.5 rounded-lg bg-zinc-900 border border-zinc-700 focus:border-purple-500 focus:outline-none text-sm" />
+        </div>
+
+        <div class="grid grid-cols-2 sm:col-span-4 gap-3">
+          <div>
+            <label class="text-xs text-zinc-400">Qtd *</label>
+            <input id="qtd" type="number" step="0.1" min="0.1" required value="1"
+              class="w-full mt-1 px-3 py-2.5 rounded-lg bg-zinc-900 border border-zinc-700 focus:border-purple-500 focus:outline-none text-sm" />
+          </div>
+          <div>
+            <label class="text-xs text-zinc-400">Unidade</label>
+            <select id="unidade" class="w-full mt-1 px-3 py-2.5 rounded-lg bg-zinc-900 border border-zinc-700 focus:border-purple-500 focus:outline-none text-sm">
+              <option value="un">un</option>
+              <option value="pct">pct</option>
+              <option value="kg">kg</option>
+              <option value="cx">cx</option>
+              <option value="fardo">fardo</option>
+              <option value="L">L</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:col-span-4 gap-3">
+          <div>
+            <label class="text-xs text-zinc-400">Categoria</label>
+            <select id="categoria" class="w-full mt-1 px-3 py-2.5 rounded-lg bg-zinc-900 border border-zinc-700 focus:border-purple-500 focus:outline-none text-sm">
+              <option>Carnes &amp; Frios</option>
+              <option>Pães &amp; Massas</option>
+              <option>Molhos &amp; Temperos</option>
+              <option>Hortifrúti</option>
+              <option>Embalagens</option>
+              <option>Bebidas</option>
+              <option>Limpeza</option>
+              <option>Queijos &amp; Laticínios</option>
+              <option>Frituras &amp; Acompanhamentos</option>
+              <option>Sobremesas &amp; Milkshakes</option>
+              <option>Descartáveis</option>
+              <option>Óleos &amp; Gorduras</option>
+              <option>Congelados</option>
+              <option>Gás &amp; Combustível</option>
+              <option>Utensílios de Cozinha</option>
+              <option>Higiene Pessoal &amp; EPIs</option>
+              <option>Escritório &amp; Papelaria</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs text-zinc-400">Prioridade</label>
+            <select id="prioridade" class="w-full mt-1 px-3 py-2.5 rounded-lg bg-zinc-900 border border-zinc-700 focus:border-purple-500 focus:outline-none text-sm">
+              <option value="urgente">Urgente</option>
+              <option value="normal" selected>Normal</option>
+              <option value="baixa">Baixa</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="sm:col-span-9">
+          <label class="text-xs text-zinc-400">Observação / Fornecedor (opcional)</label>
+          <input id="obs" type="text" placeholder="Ex: Comprar no atacado X, marca Y..."
+            class="w-full mt-1 px-3 py-2.5 rounded-lg bg-zinc-900 border border-zinc-700 focus:border-purple-500 focus:outline-none text-sm" />
+        </div>
+
+        <div class="sm:col-span-3 flex items-end">
+          <button type="submit" class="w-full py-2.5 px-4 rounded-lg btn-purple text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg">
+            <i class="fa-solid fa-plus"></i> Salvar Lembrete
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Filtros -->
+    <section class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
+      <div class="relative flex-1 min-w-[200px]">
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-sm"></i>
+        <input id="busca" type="text" oninput="renderizar()" placeholder="Buscar produto..."
+          class="w-full pl-9 pr-3 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 focus:border-cyan-500 focus:outline-none text-sm" />
+      </div>
+
+      <div class="grid grid-cols-2 sm:flex gap-2">
+        <select id="filtroCategoria" onchange="renderizar()" class="px-3 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-sm">
+          <option value="TODAS">Todas Categorias</option>
+          <option>Carnes &amp; Frios</option>
+          <option>Pães &amp; Massas</option>
+          <option>Molhos &amp; Temperos</option>
+          <option>Hortifrúti</option>
+          <option>Embalagens</option>
+          <option>Bebidas</option>
+          <option>Limpeza</option>
+          <option>Queijos &amp; Laticínios</option>
+          <option>Frituras &amp; Acompanhamentos</option>
+          <option>Sobremesas &amp; Milkshakes</option>
+          <option>Descartáveis</option>
+          <option>Óleos &amp; Gorduras</option>
+          <option>Congelados</option>
+          <option>Gás &amp; Combustível</option>
+          <option>Utensílios de Cozinha</option>
+          <option>Higiene Pessoal &amp; EPIs</option>
+          <option>Escritório &amp; Papelaria</option>
+        </select>
+
+        <select id="filtroStatus" onchange="renderizar()" class="px-3 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-sm">
+          <option value="TODOS">Todos Status</option>
+          <option value="PENDENTES">Só Pendentes</option>
+          <option value="URGENTES">Só Urgentes</option>
+          <option value="COMPRADOS">Só Comprados</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Lista de Compras -->
+    <section id="listaCompras" class="space-y-2.5"></section>
+
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'supremo_burger_compras_v1';
+
+    const ITENS_PADRAO = [
+      { id: 1, nome: 'Blend Bovino 180g', qtd: 10, unidade: 'kg', categoria: 'Carnes & Frios', prioridade: 'urgente', obs: 'Moer acém + peito', comprado: false },
+      { id: 2, nome: 'Pão Brioche', qtd: 80, unidade: 'un', categoria: 'Pães & Massas', prioridade: 'urgente', obs: 'Encomendar na padaria', comprado: false },
+      { id: 3, nome: 'Queijo Cheddar Fatiado', qtd: 4, unidade: 'pct', categoria: 'Queijos & Laticínios', prioridade: 'normal', obs: '', comprado: false },
+      { id: 4, nome: 'Bacon em Tiras', qtd: 3, unidade: 'kg', categoria: 'Carnes & Frios', prioridade: 'normal', obs: '', comprado: false },
+      { id: 5, nome: 'Caixa/Embalagem Hambúrguer', qtd: 100, unidade: 'un', categoria: 'Embalagens', prioridade: 'urgente', obs: 'Kraft anti-gordura', comprado: false },
+      { id: 6, nome: 'Batata Palito Congelada', qtd: 5, unidade: 'pct', categoria: 'Frituras & Acompanhamentos', prioridade: 'normal', obs: 'Pct 2kg ou 2,5kg', comprado: false },
+      { id: 7, nome: 'Coca-Cola Lata 350ml', qtd: 3, unidade: 'fardo', categoria: 'Bebidas', prioridade: 'baixa', obs: 'Fardo c/ 12', comprado: false },
+      { id: 8, nome: 'Alface Americana + Tomate', qtd: 2, unidade: 'kg', categoria: 'Hortifrúti', prioridade: 'normal', obs: 'Comprar fresco no dia', comprado: false },
+    ];
+
+    let itens = JSON.parse(localStorage.getItem(STORAGE_KEY)) || ITENS_PADRAO;
+
+    function salvar() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(itens));
+    }
+
+    document.getElementById('formItem').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const novo = {
+        id: Date.now(),
+        nome: document.getElementById('nome').value.trim(),
+        qtd: Number(document.getElementById('qtd').value),
+        unidade: document.getElementById('unidade').value,
+        categoria: document.getElementById('categoria').value,
+        prioridade: document.getElementById('prioridade').value,
+        obs: document.getElementById('obs').value.trim(),
+        comprado: false
+      };
+      itens.unshift(novo);
+      salvar();
+      e.target.reset();
+      document.getElementById('qtd').value = 1;
+      document.getElementById('prioridade').value = 'normal';
+      renderizar();
+    });
+
+    function toggleComprado(id) {
+      const item = itens.find(i => i.id === id);
+      if (item) item.comprado = !item.comprado;
+      salvar();
+      renderizar();
+    }
+
+    function removerItem(id) {
+      itens = itens.filter(i => i.id !== id);
+      salvar();
+      renderizar();
+    }
+
+    function limparComprados() {
+      if (!itens.some(i => i.comprado)) return;
+      if (confirm('Remover todos os itens já marcados como comprados?')) {
+        itens = itens.filter(i => !i.comprado);
+        salvar();
+        renderizar();
+      }
+    }
+
+    function renderizar() {
+      const busca = document.getElementById('busca').value.toLowerCase();
+      const cat = document.getElementById('filtroCategoria').value;
+      const status = document.getElementById('filtroStatus').value;
+
+      // KPIs
+      document.getElementById('kpiTotal').innerText = itens.length;
+      document.getElementById('kpiPendentes').innerText = itens.filter(i => !i.comprado).length;
+      document.getElementById('kpiUrgentes').innerText = itens.filter(i => !i.comprado && i.prioridade === 'urgente').length;
+      document.getElementById('kpiComprados').innerText = itens.filter(i => i.comprado).length;
+
+      const filtrados = itens.filter(i => {
+        const matchBusca = i.nome.toLowerCase().includes(busca) || (i.obs && i.obs.toLowerCase().includes(busca));
+        const matchCat = cat === 'TODAS' || i.categoria === cat;
+        const matchStatus =
+          status === 'TODOS' ||
+          (status === 'PENDENTES' && !i.comprado) ||
+          (status === 'URGENTES' && !i.comprado && i.prioridade === 'urgente') ||
+          (status === 'COMPRADOS' && i.comprado);
+        return matchBusca && matchCat && matchStatus;
+      }).sort((a, b) => {
+        if (a.comprado !== b.comprado) return a.comprado - b.comprado;
+        const ordem = { urgente: 0, normal: 1, baixa: 2 };
+        return ordem[a.prioridade] - ordem[b.prioridade];
+      });
+
+      const container = document.getElementById('listaCompras');
+      if (filtrados.length === 0) {
+        container.innerHTML = `
+          <div class="glass-card rounded-xl p-8 text-center text-zinc-400">
+            <i class="fa-solid fa-box-open text-3xl mb-2 text-zinc-600"></i>
+            <p class="text-sm">Nenhum item encontrado nesse filtro.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = filtrados.map(item => `
+        <div class="glass-card rounded-xl p-3.5 sm:p-4 flex items-center justify-between gap-3 ${item.comprado ? 'item-comprado' : ''}">
+          <div class="flex items-start gap-3 flex-1 min-w-0">
+            <button onclick="toggleComprado(${item.id})"
+              class="mt-0.5 w-7 h-7 sm:w-6 sm:h-6 rounded-md border flex items-center justify-center shrink-0 transition
+              ${item.comprado ? 'bg-emerald-500 border-emerald-500 text-zinc-950' : 'border-zinc-600 hover:border-cyan-400'}">
+              ${item.comprado ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
+            </button>
+
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="item-nome font-semibold text-base text-white">${item.nome}</span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-zinc-800 text-cyan-300 font-semibold">${item.qtd} ${item.unidade}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full uppercase font-bold badge-${item.prioridade}">${item.prioridade}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 mt-1 text-xs text-zinc-400">
+                <span><i class="fa-solid fa-tag mr-1 text-purple-400"></i>${item.categoria}</span>
+                ${item.obs ? `<span><i class="fa-solid fa-note-sticky mr-1 text-zinc-500"></i>${item.obs}</span>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <button onclick="removerItem(${item.id})" title="Excluir"
+            class="text-zinc-500 hover:text-red-400 p-2 transition shrink-0">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function enviarWhatsApp() {
+      const pendentes = itens.filter(i => !i.comprado);
+      if (pendentes.length === 0) {
+        alert('Não há itens pendentes para enviar!');
+        return;
+      }
+
+      const data = new Date().toLocaleDateString('pt-BR');
+      let texto = `*🍔 LISTA DE COMPRAS - SUPREMO BURGER*\n📅 ${data}\n\n`;
+
+      const urgentes = pendentes.filter(i => i.prioridade === 'urgente');
+      const outros = pendentes.filter(i => i.prioridade !== 'urgente');
+
+      if (urgentes.length > 0) {
+        texto += `🚨 *URGENTES:*\n`;
+        urgentes.forEach(i => {
+          texto += `• ${i.nome} — ${i.qtd} ${i.unidade}${i.obs ? ` (${i.obs})` : ''}\n`;
+        });
+        texto += `\n`;
+      }
+
+      if (outros.length > 0) {
+        texto += `📦 *OUTROS ITENS:*\n`;
+        outros.forEach(i => {
+          texto += `• ${i.nome} — ${i.qtd} ${i.unidade}${i.obs ? ` (${i.obs})` : ''}\n`;
+        });
+      }
+
+      const url = `https://wa.me/?text=${encodeURIComponent(texto)}`;
+      window.open(url, '_blank');
+    }
+
+    renderizar();
+  </script>
+</body>
+</html>
